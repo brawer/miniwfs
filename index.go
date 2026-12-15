@@ -194,11 +194,16 @@ func (index *Index) GetItems(collection string, startID string, startIndex int, 
 		return CollectionMetadata{}, NotFound
 	}
 
-	lastModified := coll.metadata.LastModified.Round(time.Second).UTC()
-	if !ifUnmodifiedSince.IsZero() && lastModified.After(ifUnmodifiedSince.Round(time.Second).UTC()) {
+	lastModified := coll.metadata.LastModified.Truncate(time.Second).UTC()
+
+	// http.ParseTime yields whole-second values,
+	// so Truncate below is a no-op.
+	// It documents that both sides of the comparison
+	// share the wire format's granularity.
+	if !ifUnmodifiedSince.IsZero() && lastModified.After(ifUnmodifiedSince.Truncate(time.Second).UTC()) {
 		return coll.metadata, Modified
 	}
-	if !ifModifiedSince.IsZero() && !lastModified.After(ifModifiedSince.Round(time.Second).UTC()) {
+	if !ifModifiedSince.IsZero() && !lastModified.After(ifModifiedSince.Truncate(time.Second).UTC()) {
 		return coll.metadata, NotModified
 	}
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io/ioutil"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -294,6 +295,57 @@ func TestReadCollection_IfModifiedSince(t *testing.T) {
 	if _, err := readCollection("test", tmpfile.Name(), t3); err != NotModified {
 		t.Errorf("expected NotModified for mod=T3/ifModifiedSince=T3, got %v", err)
 	}
+}
+
+func TestGetItems_FractionalMtime(t *testing.T) {
+    // An mtime with a fractional part >= 0.5s is what trips Round().
+    mtime := time.Date(2026, 12, 15, 16, 19, 21, 600_000_000, time.UTC)
+
+    // Wire-format values a client would echo back (http.TimeFormat truncates).
+    present := mtime.UTC().Format(http.TimeFormat)
+    future := mtime.Add(time.Hour).UTC().Format(http.TimeFormat)
+    past := mtime.Add(-time.Hour).UTC().Format(http.TimeFormat)
+
+    // Parse the way the server does: errors ignored, absent → zero time.
+    presentT, _ := http.ParseTime(present)
+    futureT, _ := http.ParseTime(future)
+    pastT, _ := http.ParseTime(past)
+
+    index := &Index{
+        Collections: map[string]*Collection{
+            "castles": {
+                metadata: CollectionMetadata{
+                    Name:         "castles",
+                    LastModified: mtime,
+                },
+            },
+        },
+        PublicPath: &url.URL{},
+    }
+
+    tests := []struct {
+        name string
+        ims  time.Time
+        ius  time.Time
+        want error
+    }{
+        {"present→304", presentT, time.Time{}, NotModified},
+        {"future→304", futureT, time.Time{}, NotModified},
+        {"past→200", pastT, time.Time{}, nil},
+        {"unmod-past→412", time.Time{}, pastT, Modified},
+        {"unmod-present→200", time.Time{}, presentT, nil},
+        {"unmod-future→200", time.Time{}, futureT, nil},
+    }
+
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            _, err := index.GetItems("castles", "", 0, 10, s2.FullRect(),
+                tt.ims, tt.ius, false, &bytes.Buffer{})
+            if err != tt.want {
+                t.Errorf("GetItems() error = %v, want %v", err, tt.want)
+            }
+        })
+    }
 }
 
 func getFeatureIDs(f []*geojson.Feature) string {
