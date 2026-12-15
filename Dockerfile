@@ -10,7 +10,7 @@
 # $ curl http://localhost:8080/collections/castles/items/W548140156
 # $ curl http://localhost:8080/metrics
 
-FROM golang:1.27.5-alpine3.25 AS builder
+FROM golang:1.27-alpine3.25 AS builder
 WORKDIR /src/miniwfs
 RUN apk --no-cache add build-base git
 COPY . ./
