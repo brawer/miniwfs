@@ -10,7 +10,7 @@
 # $ curl http://localhost:8080/collections/castles/items/W548140156
 # $ curl http://localhost:8080/metrics
 
-FROM golang:1.12-alpine3.9 as builder
+FROM golang:1.25.0-alpine3.22 as builder
 WORKDIR /src/miniwfs
 RUN apk --no-cache add build-base git
 COPY . ./
@@ -18,7 +18,7 @@ RUN go mod download
 RUN CGO_ENABLED=1 go build -a -o miniwfs .
 RUN CGO_ENABLED=1 go test
 
-FROM alpine:3.9
+FROM alpine:3.22
 RUN apk --no-cache add ca-certificates
 WORKDIR /root/
 COPY --from=builder /src/miniwfs/miniwfs .
