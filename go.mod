@@ -1,6 +1,6 @@
 module github.com/brawer/miniwfs
 
-go 1.25.0
+go 1.27
 
 require (
 	github.com/fogleman/gg v1.3.0
