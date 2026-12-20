@@ -22,3 +22,11 @@ gh attestation verify oci://$IMAGE@$DIGEST --repo brawer/miniwfs --signer-workfl
   --predicate-type https://cyclonedx.org/bom --format json |
   jq '.[0].verificationResult.statement.predicate'
 ```
+
+## Releasing
+
+[release-please](https://github.com/googleapis/release-please) keeps a release
+PR open with the next version and changelog, based on the titles of merged PRs.
+To release, merge that PR. This tags the commit, creates a GitHub release, and
+publishes the container image. Before 1.0, breaking changes (`feat!:`) bump the
+minor version and everything else bumps the patch version.
