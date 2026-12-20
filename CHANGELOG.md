@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/brawer/miniwfs/compare/v0.1.0...v0.1.1) (2026-12-20)
+
+
+### 📚 Documentation
+
+* explain how to run the server with Podman ([#19](https://github.com/brawer/miniwfs/issues/19)) ([3095e49](https://github.com/brawer/miniwfs/commit/3095e49168586a1fbcb758fb0444fd4318d7e81e))
+
 ## 0.1.0 (2026-12-20)
 
 
