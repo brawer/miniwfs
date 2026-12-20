@@ -28,12 +28,35 @@ jobs:
       - run: go test -race ./...
 
   docker:
-    name: Docker image
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Docker image
+            runner: ubuntu-24.04
+          - name: Docker image (arm64)
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # The Dockerfile also runs the tests, on Alpine. The image is not pushed.
-      - run: docker build .
+      - run: docker build --tag miniwfs:ci .
+      # Same SBOM step as in release-build.yml, so it cannot first break there.
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: miniwfs:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Check that SBOM lists Go modules and Alpine packages
+        run: |
+          jq -e '.bomFormat == "CycloneDX"
+            and any(.components[]; .purl // "" | startswith("pkg:golang/golang.org/x/image@"))
+            and any(.components[]; .purl // "" | startswith("pkg:apk/alpine/musl@"))' \
+            "$RUNNER_TEMP/sbom.cdx.json"

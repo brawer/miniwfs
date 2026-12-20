@@ -1,0 +1,24 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']  # for example v0.1.2
+
+# Releases move the shared "latest" tag, so never run two at once. Do not
+# cancel a running release either, since it may be halfway through publishing.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    name: Build, publish and attest
+    permissions:
+      artifact-metadata: write
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    uses: ./.github/workflows/release-build.yml
